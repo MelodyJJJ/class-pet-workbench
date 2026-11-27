@@ -209,7 +209,10 @@ function curClass(){ if(isPersonalMode()) return null; return state.classes.find
 function classStudents(){ if(isPersonalMode()) return state.personalStudents||[]; const c=curClass(); return c?c.students:[]; }
 function cur(){ return classStudents().find(s=>s.name===state.currentStudent); }
 function findStudent(name){ return classStudents().find(s=>s.name===name); }
-function totalCare(p){ return (p.feed||0)+(p.bath||0)+(p.play||0)+(p.bonus||0); }
+function totalCare(p){
+  /* penalty 是老师降级产生的负向成长值，用来保留学员原始照料记录 */
+  return Math.max(0, (p.feed||0)+(p.bath||0)+(p.play||0)+(p.bonus||0)+(p.penalty||0));
+}
 function levelOf(p){ const t=totalCare(p); return Math.max(1, Math.floor((1+Math.sqrt(1+8*t/5))/2)); }
 function nextThreshold(lv){ return careThreshold(lv+1); }
 /* 等级阶段：不同阶段有不同光环颜色、闪烁数量、皇冠类型 */
@@ -1185,12 +1188,18 @@ function melodyRef(key){
   const i = parseInt(String(key||'').replace(/^i/,''), 10);
   return (Number.isInteger(i) && i>=0 && i<refs.length) ? refs[i] : (refs[0]||null);
 }
-/* 把宠物成长值直接补到目标等级所需累计次数：不消耗积分、不计入每日照料上限 */
+/* 把宠物成长值调整到目标等级所需累计次数：levels 可正可负，不消耗积分、不计入每日照料上限 */
 function applyLevelBoost(pet, levels){
   const before = levelOf(pet);
-  const target = careThreshold(before + levels);
-  const need = Math.max(0, target - totalCare(pet));
-  if(need > 0) pet.bonus = (pet.bonus||0) + need;
+  const targetLv = Math.max(1, before + levels);
+  const diff = careThreshold(targetLv) - totalCare(pet);
+  if(diff > 0){
+    pet.bonus = (pet.bonus||0) + diff;
+  } else if(diff < 0){
+    /* 降级用负向成长值抵消，保留 feed / bath / play 等原始记录与每日计数 */
+    const reducible = (pet.feed||0)+(pet.bath||0)+(pet.play||0)+(pet.bonus||0);
+    pet.penalty = Math.max((pet.penalty||0) + diff, -reducible);
+  }
   return { before, after: levelOf(pet) };
 }
 function melodyCurrentPet(ref){
@@ -1212,7 +1221,7 @@ function melodyPanel(){
   const refs = allStudentRefs();
   if(!refs.length){
     return `<div class="panel melody-panel">
-      <div class="melody-head"><div><h2>👑 Melody 特权</h2><p class="sub">老师专属通道 · 免费直接帮助学员的宠物升级</p></div><span class="melody-tag">✨ 老师专属</span></div>
+      <div class="melody-head"><div><h2>👑 Melody 特权</h2><p class="sub">老师专属通道 · 免费帮助学员的宠物升级或降级</p></div><span class="melody-tag">✨ 老师专属</span></div>
       <p class="empty-tip">还没有学员，先创建学员并领养宠物吧～</p></div>`;
   }
   const refKey = refs.some((r,i)=>'i'+i===melodyPick.student) ? melodyPick.student : 'i0';
@@ -1231,8 +1240,8 @@ function melodyPanel(){
   return `
   <div class="panel melody-panel">
     <div class="melody-head">
-      <div><h2>👑 Melody 特权</h2><p class="sub">老师专属通道 · 不花学员积分，也不受每日照料次数限制</p></div>
-      <span class="melody-tag">✨ 免费加速</span>
+      <div><h2>👑 Melody 特权</h2><p class="sub">老师专属通道 · 不花学员积分，可免费升级或降级</p></div>
+      <span class="melody-tag">✨ 免费调整</span>
     </div>
     <div class="melody-grid">
       <div class="melody-form">
@@ -1243,12 +1252,19 @@ function melodyPanel(){
           <select id="melodyPet" onchange="melodyOnPetChange()">${petOpts}</select>
         </label>
         <div class="melody-row">
-          <label>提升级数
+          <label style="flex:0 0 104px">调整方向
+            <select id="melodyAction">
+              <option value="1">⬆️ 升级</option>
+              <option value="-1">⬇️ 降级</option>
+            </select>
+          </label>
+          <label>调整级数
             <input id="melodyLevels" type="number" min="1" max="20" value="1" />
           </label>
-          <button class="primary-btn melody-up" onclick="melodyLevelUp()" ${pet?'':'disabled'}>⚡ 立即升级</button>
+          <button class="primary-btn melody-up" onclick="melodyApplyChange()" ${pet?'':'disabled'}>⚡ 立即生效</button>
         </div>
         <p class="melody-note" id="melodyInfo">${melodyInfoHTML(pet)}</p>
+        <p class="melody-note">降级只调整成长值，不会删除学员的历史照料记录。</p>
       </div>
       <div class="melody-preview" id="melodyPreview">${melodyPreviewHTML(pet)}</div>
     </div>
@@ -1281,21 +1297,26 @@ function melodyRefreshPetPart(){
   const btn = document.querySelector('.melody-up');
   if(btn) btn.disabled = !pet;
 }
-function melodyLevelUp(){
+function melodyApplyChange(){
   const ref = melodyRef(melodyPick.student);
   if(!ref){ toast('请先选择学员','warn'); return; }
   const pet = (ref.s.pets||[]).find(p=>p.id===melodyPick.pet);
   if(!pet){ toast('请选择一只宠物','warn'); return; }
-  const levels = parseInt(document.getElementById('melodyLevels')?.value, 10);
-  if(!Number.isInteger(levels) || levels<1 || levels>20){ toast('请输入 1 ~ 20 之间的级数','warn'); return; }
-  const { before, after } = applyLevelBoost(pet, levels);
-  if(after<=before){ toast('已经不能再升啦','warn'); return; }
-  addLog(`👑 Melody 特权：${ref.s.name} 的 ${pet.name} Lv.${before} → Lv.${after}（老师赠送，免费）`);
+  const amount = parseInt(document.getElementById('melodyLevels')?.value, 10);
+  if(!Number.isInteger(amount) || amount<1 || amount>20){ toast('请输入 1 ~ 20 之间的级数','warn'); return; }
+  const direction = parseInt(document.getElementById('melodyAction')?.value, 10) === -1 ? -1 : 1;
+  const { before, after } = applyLevelBoost(pet, direction * amount);
+  if(after === before){
+    toast(direction<0 ? '已经是 Lv.1，不能再降啦' : '等级没有变化','warn');
+    return;
+  }
+  const verb = direction<0 ? '降' : '升';
+  addLog(`👑 Melody 特权：${ref.s.name} 的 ${pet.name} Lv.${before} → Lv.${after}（老师${verb}级，免费）`);
   save(); render();
-  playLevelUpEffect();
   const stage = document.getElementById('detailStage');
   if(stage){ stage.classList.remove('bounce'); void stage.offsetWidth; stage.classList.add('bounce'); }
-  toast(`👑 ${pet.name} 升到 Lv.${after}！老师特权免费生效～`, 'good');
+  if(direction>0) playLevelUpEffect();
+  toast(`👑 ${pet.name} ${verb}到 Lv.${after}！老师特权免费生效～`, 'good');
 }
 
 /* ---------- 工作台首页 ---------- */
