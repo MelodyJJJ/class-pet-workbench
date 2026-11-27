@@ -89,6 +89,44 @@ const CLOTHES = {
   demon_wings:   { type:'wings', name:'恶魔翅膀', color:'#6c5ce7', price:32,  emoji:'😈', style:'demon' },
   angel_wings:   { type:'wings', name:'天使翅膀', color:'#ffffff', price:36,  emoji:'😇', style:'angel' },
   star_wings:    { type:'wings', name:'星光翅膀', color:'#ffe066', price:34,  emoji:'🌟', style:'star' },
+  /* —— 新上架：背景 —— */
+  meadow_bg:      { type:'bg', name:'阳光草地', color:'#b9e4a8', price:24, emoji:'🌼', style:'meadow' },
+  fireworks_bg:   { type:'bg', name:'烟花之夜', color:'#2b2d5c', price:34, emoji:'🎆', style:'fireworks' },
+  moonlake_bg:    { type:'bg', name:'月亮湖畔', color:'#3d5a80', price:30, emoji:'🌙', style:'moonlake' },
+  tea_bg:         { type:'bg', name:'下午茶时光', color:'#ffe0b2', price:26, emoji:'☕', style:'bakery' },
+  /* —— 新上架：帽子 —— */
+  cat_ears:       { type:'hat', name:'猫咪耳朵', color:'#ffb3c1', price:20, emoji:'🐱', style:'catears' },
+  star_hat:       { type:'hat', name:'星星发饰', color:'#ffd700', price:24, emoji:'⭐', style:'starhat' },
+  ice_hat:        { type:'hat', name:'冰淇淋帽', color:'#ffe3ef', price:22, emoji:'🍦', style:'icecream' },
+  rainbow_hat:    { type:'hat', name:'彩虹小帽', color:'#ff6b81', price:26, emoji:'🌈', style:'rainbowhat' },
+  pirate_hat:     { type:'hat', name:'海盗帽',   color:'#2d3436', price:24, emoji:'🏴', style:'pirate' },
+  /* —— 新上架：发型 —— */
+  moon_hair:      { type:'hair', name:'银月长发', color:'#dfe6e9', price:18, emoji:'🌙', style:'long' },
+  rose_hair:      { type:'hair', name:'玫瑰卷发', color:'#c25b7b', price:18, emoji:'🌹', style:'curly' },
+  galaxy_hair:    { type:'hair', name:'星空短发', color:'#5f27cd', price:20, emoji:'✨', style:'mint' },
+  /* —— 新上架：眼镜 —— */
+  butterfly_glasses:{ type:'glasses', name:'蝴蝶眼镜', color:'#a29bfe', price:20, emoji:'🦋', style:'butterfly' },
+  starlight_glasses:{ type:'glasses', name:'星光眼镜', color:'#ffd700', price:18, emoji:'✨', style:'star' },
+  /* —— 新上架：围巾 —— */
+  bow_scarf:      { type:'scarf', name:'蝴蝶结围巾', color:'#a29bfe', price:18, emoji:'🎀', style:'bow' },
+  galaxy_scarf:   { type:'scarf', name:'银河围巾', color:'#2d3561', price:20, emoji:'🌌', style:'star' },
+  /* —— 新上架：衣服 —— */
+  star_cloak:     { type:'outfit', name:'星星斗篷', color:'#6c5ce7', price:30, emoji:'🌟', style:'cloak' },
+  bunny_suit:     { type:'outfit', name:'小兔套装', color:'#fff0f5', price:24, emoji:'🐰', style:'bunny' },
+  firefly_dress:  { type:'outfit', name:'萤火裙',   color:'#55b98a', price:28, emoji:'✨', style:'firefly' },
+  /* —— 新上架：翅膀 —— */
+  rainbow_wings:  { type:'wings', name:'彩虹之翼', color:'#ff9ff3', price:38, emoji:'🌈', style:'rainbow' },
+  fairy_wings:    { type:'wings', name:'精灵薄翼', color:'#81ecec', price:34, emoji:'🧚', style:'fairy' },
+  heart_wings:    { type:'wings', name:'爱心翅膀', color:'#ff7675', price:32, emoji:'💗', style:'heart' },
+};
+
+/* 功能道具：可兑换后使用，效果直接作用于宠物 / 学员 */
+const ITEMS = {
+  growth_fruit: { name:'成长果',     emoji:'🍎', price:35, kind:'care',   amount:10, desc:'让一只宠物立刻获得 10 次成长值' },
+  super_candy:  { name:'超级成长糖', emoji:'🍬', price:90, kind:'level',  amount:1,  desc:'让一只宠物直接升 1 级' },
+  today_ticket: { name:'今日照料券', emoji:'🎟️', price:20, kind:'reset',  amount:0,  desc:'重置一只宠物今天的照料次数上限' },
+  rename_card:  { name:'改名卡',     emoji:'🏷️', price:25, kind:'rename', amount:0,  desc:'给一只宠物换个新名字' },
+  mystery_box:  { name:'神秘礼盒',   emoji:'🎁', price:60, kind:'box',    amount:0,  desc:'随机获得一件还没拥有的装扮' },
 };
 
 /* 等级无上限：Lv.n 需要 5*n*(n-1)/2 次累计照料（Lv2→5, Lv3→15, Lv4→30, Lv5→50, Lv6→75 …） */
@@ -103,6 +141,8 @@ const CARE_DAILY_MAX = 5;     // 每天每项最多次数
 let state = load() || defaultState();
 let currentView = 'home';
 let selectedPetId = null;
+let melodyPick = { student:'', pet:'' };  /* Melody 特权面板的临时选择（不写入存档） */
+let currentItemKey = null;               /* 当前正在使用的道具 */
 
 function defaultState(){
   return {
@@ -169,7 +209,7 @@ function curClass(){ if(isPersonalMode()) return null; return state.classes.find
 function classStudents(){ if(isPersonalMode()) return state.personalStudents||[]; const c=curClass(); return c?c.students:[]; }
 function cur(){ return classStudents().find(s=>s.name===state.currentStudent); }
 function findStudent(name){ return classStudents().find(s=>s.name===name); }
-function totalCare(p){ return (p.feed||0)+(p.bath||0)+(p.play||0); }
+function totalCare(p){ return (p.feed||0)+(p.bath||0)+(p.play||0)+(p.bonus||0); }
 function levelOf(p){ const t=totalCare(p); return Math.max(1, Math.floor((1+Math.sqrt(1+8*t/5))/2)); }
 function nextThreshold(lv){ return careThreshold(lv+1); }
 /* 等级阶段：不同阶段有不同光环颜色、闪烁数量、皇冠类型 */
@@ -612,6 +652,53 @@ function renderBackground(key){
       <rect x="164" y="100" width="10" height="14" rx="5" fill="#fff3b0"/>
       <path d="M2 190 q110 -20 216 0 L218 248 L2 248 Z" fill="#c8b6e2"/>
       <text x="40" y="80" font-size="10" opacity=".8">⭐</text><text x="110" y="60" font-size="8" opacity=".7">✦</text></g>`;
+    case 'meadow': return `<g>
+      <rect x="2" y="2" width="216" height="246" rx="18" fill="#e8f7da"/>
+      <circle cx="44" cy="40" r="18" fill="#fff3b0" opacity=".9"/>
+      <ellipse cx="168" cy="36" rx="22" ry="10" fill="#fff" opacity=".85"/>
+      <ellipse cx="184" cy="32" rx="15" ry="9" fill="#fff" opacity=".8"/>
+      <path d="M2 172 q54 -28 108 0 q54 28 108 0 v76 H2 Z" fill="#a5d6a7"/>
+      <path d="M2 202 q54 -20 108 0 q54 20 108 0 v46 H2 Z" fill="#81c784"/>
+      <text x="28" y="196" font-size="13">🌼</text><text x="70" y="214" font-size="11">🌷</text>
+      <text x="150" y="190" font-size="12">🌼</text><text x="188" y="214" font-size="11">🍀</text>
+      <text x="52" y="62" font-size="10">🦋</text></g>`;
+    case 'fireworks': return `<g>
+      <rect x="2" y="2" width="216" height="246" rx="18" fill="#272b57"/>
+      <text x="40" y="60" font-size="9" fill="#fff" opacity=".8">✦</text>
+      <text x="180" y="72" font-size="8" fill="#fff" opacity=".7">✦</text>
+      <text x="110" y="34" font-size="7" fill="#fff" opacity=".6">✦</text>
+      <g stroke="#ff9ff3" stroke-width="2.5" stroke-linecap="round" opacity=".9">
+        <path d="M52 78 L52 56 M52 78 L52 100 M52 78 L32 78 M52 78 L72 78 M52 78 L38 64 M52 78 L66 64 M52 78 L38 92 M52 78 L66 92"/></g>
+      <circle cx="52" cy="78" r="4" fill="#ffe066"/>
+      <g stroke="#81ecec" stroke-width="2" stroke-linecap="round" opacity=".85">
+        <path d="M170 120 L170 102 M170 120 L170 138 M170 120 L152 120 M170 120 L188 120 M170 120 L157 107 M170 120 L183 107 M170 120 L157 133 M170 120 L183 133"/></g>
+      <circle cx="170" cy="120" r="3" fill="#fff"/>
+      <g stroke="#ffd86b" stroke-width="2" stroke-linecap="round" opacity=".8">
+        <path d="M100 170 L100 154 M100 170 L100 186 M100 170 L84 170 M100 170 L116 170 M100 170 L89 159 M100 170 L111 159"/></g>
+      <text x="26" y="220" font-size="12">🎆</text><text x="180" y="210" font-size="12">🎇</text></g>`;
+    case 'moonlake': return `<g>
+      <rect x="2" y="2" width="216" height="246" rx="18" fill="#365b7c"/>
+      <circle cx="162" cy="48" r="20" fill="#fff9c4"/>
+      <circle cx="154" cy="42" r="4" fill="#e8dc9b" opacity=".7"/>
+      <circle cx="170" cy="56" r="3" fill="#e8dc9b" opacity=".6"/>
+      <text x="38" y="46" font-size="9" fill="#fff" opacity=".8">✦</text>
+      <text x="86" y="30" font-size="7" fill="#fff" opacity=".6">✦</text>
+      <path d="M2 146 L54 84 L100 146 Z" fill="#2b4661"/>
+      <path d="M60 150 L140 72 L216 150 Z" fill="#29435e"/>
+      <rect x="2" y="146" width="216" height="100" fill="#4f7da3" opacity=".8"/>
+      <ellipse cx="162" cy="196" rx="30" ry="9" fill="#fff9c4" opacity=".35"/>
+      <ellipse cx="162" cy="218" rx="22" ry="6" fill="#fff9c4" opacity=".22"/>
+      <path d="M20 180 h46 M150 232 h50 M70 214 h30" stroke="#fff" stroke-width="2" opacity=".28"/></g>`;
+    case 'bakery': return `<g>
+      <rect x="2" y="2" width="216" height="246" rx="18" fill="#fff0dc"/>
+      <path d="M2 2 h216 v56 H2 Z" fill="#ffe0b2"/>
+      <path d="M2 30 h18 v28 H2 Z M38 30 h18 v28 H38 Z M74 30 h18 v28 H74 Z M110 30 h18 v28 H110 Z M146 30 h18 v28 H146 Z M182 30 h18 v28 H182 Z" fill="#ffb3c1" opacity=".8"/>
+      <circle cx="46" cy="116" r="20" fill="#ffd6a5"/><path d="M30 112 q16 -22 32 0 Z" fill="#fff"/>
+      <circle cx="46" cy="104" r="5" fill="#ff6b81"/>
+      <text x="146" y="114" font-size="26">🧁</text>
+      <rect x="2" y="190" width="216" height="56" fill="#e8c39e"/>
+      <text x="30" y="226" font-size="14">☕</text><text x="92" y="226" font-size="14">🍰</text>
+      <text x="168" y="226" font-size="14">🍪</text></g>`;
     default: return '';
   }
 }
@@ -640,6 +727,23 @@ function renderWings(key){
       <path d="M176 150 q36 -12 32 -48 q-28 10 -36 34 Z" fill="${c}"/>
       <text x="26" y="112" font-size="10">✦</text><text x="44" y="94" font-size="8">✦</text>
       <text x="176" y="94" font-size="8">✦</text><text x="190" y="112" font-size="10">✦</text></g>`;
+    case 'rainbow': return `<g opacity=".88">
+      <path d="M44 150 q-40 -14 -34 -54 q30 12 38 40 Z" fill="#ff6b81"/>
+      <path d="M48 142 q-30 -12 -24 -42 q22 10 28 32 Z" fill="#ffb347"/>
+      <path d="M52 136 q-20 -10 -16 -30 q14 8 18 22 Z" fill="#ffe066"/>
+      <path d="M176 150 q40 -14 34 -54 q-30 12 -38 40 Z" fill="#ff6b81"/>
+      <path d="M172 142 q30 -12 24 -42 q-22 10 -28 32 Z" fill="#ffb347"/>
+      <path d="M168 136 q20 -10 16 -30 q-14 8 -18 22 Z" fill="#ffe066"/></g>`;
+    case 'fairy': return `<g opacity=".72">
+      <ellipse cx="34" cy="110" rx="24" ry="13" fill="${c}" transform="rotate(-32 34 110)"/>
+      <ellipse cx="42" cy="138" rx="20" ry="10" fill="${c}" transform="rotate(-8 42 138)"/>
+      <ellipse cx="186" cy="110" rx="24" ry="13" fill="${c}" transform="rotate(32 186 110)"/>
+      <ellipse cx="178" cy="138" rx="20" ry="10" fill="${c}" transform="rotate(8 178 138)"/>
+      <circle cx="28" cy="104" r="3" fill="#fff"/><circle cx="192" cy="104" r="3" fill="#fff"/></g>`;
+    case 'heart': return `<g opacity=".9">
+      <path d="M40 122 q-18 -16 -18 -2 q0 12 18 20 q18 -8 18 -20 q0 -14 -18 2 Z" fill="${c}"/>
+      <path d="M180 122 q-18 -16 -18 -2 q0 12 18 20 q18 -8 18 -20 q0 -14 -18 2 Z" fill="${c}"/>
+      <text x="32" y="150" font-size="10">💗</text><text x="176" y="150" font-size="10">💗</text></g>`;
     default: return `<g opacity=".92">
       <path d="M44 150 q-36 -12 -32 -48 q28 10 36 34 Z" fill="${c}"/>
       <path d="M176 150 q36 -12 32 -48 q-28 10 -36 34 Z" fill="${c}"/></g>`;
@@ -720,6 +824,33 @@ function renderHat(key){
       <circle cx="122" cy="44" r="2.5" fill="#ffe066"/>`;
     case 'chef': return `<path d="M66 46 q-14 -22 6 -28 q2 -12 16 -8 q6 -12 22 -8 q16 -4 22 8 q14 -4 16 8 q20 6 6 28 Z" fill="${c}" stroke="#e8e8e8" stroke-width="2"/>
       <rect x="72" y="44" width="76" height="14" rx="4" fill="${c}" stroke="#e8e8e8" stroke-width="2"/>`;
+    case 'catears': return `<g>
+      <path d="M62 48 L58 8 Q82 12 90 40 Z" fill="${c}"/>
+      <path d="M158 48 L162 8 Q138 12 130 40 Z" fill="${c}"/>
+      <path d="M66 40 L64 20 Q76 24 80 38 Z" fill="#fff" opacity=".75"/>
+      <path d="M154 40 L156 20 Q144 24 140 38 Z" fill="#fff" opacity=".75"/>
+      <path d="M62 46 q48 -14 96 0" fill="none" stroke="#ff8fa3" stroke-width="4" stroke-linecap="round"/></g>`;
+    case 'starhat': return `<g>
+      <path d="M110 2 l9 20 l22 2 l-17 14 l5 22 l-19 -11 l-19 11 l5 -22 l-17 -14 l22 -2 Z" fill="${c}" stroke="#e6b800" stroke-width="2"/>
+      <circle cx="110" cy="28" r="4" fill="#fff" opacity=".8"/>
+      <text x="46" y="44" font-size="10">✦</text><text x="164" y="40" font-size="9">✦</text></g>`;
+    case 'icecream': return `<g>
+      <path d="M64 46 Q110 -8 156 46 Z" fill="${c}" stroke="#fff" stroke-width="2"/>
+      <path d="M64 46 q46 14 92 0 l-4 12 q-42 10 -84 0 Z" fill="#f6c28b"/>
+      <circle cx="90" cy="30" r="5" fill="#ff8fa3"/><circle cx="122" cy="24" r="5" fill="#a29bfe"/>
+      <circle cx="140" cy="38" r="4" fill="#81ecec"/><circle cx="110" cy="10" r="5" fill="#ffd86b"/></g>`;
+    case 'rainbowhat': return `<g>
+      <path d="M56 46 a54 54 0 0 1 108 0 Z" fill="#ff6b81"/>
+      <path d="M68 46 a42 42 0 0 1 84 0 Z" fill="#ffb347"/>
+      <path d="M80 46 a30 30 0 0 1 60 0 Z" fill="#ffe066"/>
+      <path d="M92 46 a18 18 0 0 1 36 0 Z" fill="#7bed9f"/>
+      <ellipse cx="110" cy="46" rx="68" ry="11" fill="#fff" opacity=".85"/>
+      <circle cx="110" cy="4" r="7" fill="#fff"/></g>`;
+    case 'pirate': return `<g>
+      <path d="M54 48 q56 -40 112 0 q-56 14 -112 0 Z" fill="${c}"/>
+      <path d="M56 48 q54 14 108 0 l-4 10 q-50 12 -100 0 Z" fill="#1e272e"/>
+      <circle cx="110" cy="32" r="9" fill="#ffd700"/><path d="M104 32 h12 M110 26 v12" stroke="#2d3436" stroke-width="2"/>
+      <path d="M142 42 l18 -14 l-8 26 Z" fill="#ff6b81"/></g>`;
     default: return `<ellipse cx="110" cy="42" rx="68" ry="16" fill="${c}"/>
       <path d="M62 42 q48 -58 96 0 Z" fill="${c}"/>
       <rect x="102" y="36" width="16" height="10" rx="3" fill="#c89b3c"/>`;
@@ -749,6 +880,12 @@ function renderGlasses(key){
       <rect x="72" y="82" width="12" height="20"/><rect x="84" y="86" width="10" height="16"/>
       <rect x="114" y="86" width="10" height="16"/><rect x="124" y="82" width="12" height="20"/>
       <rect x="94" y="88" width="20" height="6"/></g>`;
+    case 'butterfly': return `<g fill="${c}" opacity=".85">
+      <path d="M90 92 q-24 -18 -22 -2 q-14 -10 -8 4 q6 12 30 -2 Z"/>
+      <path d="M130 92 q24 -18 22 -2 q14 -10 8 4 q-6 12 -30 -2 Z"/>
+      <path d="M90 92 q-18 12 -10 16 q8 2 10 -16 Z"/>
+      <path d="M130 92 q18 12 10 16 q-8 2 -10 -16 Z"/>
+      <circle cx="110" cy="92" r="3" fill="#ffe066"/></g>`;
     default: return `<g fill="none" stroke="${c}" stroke-width="4">
       <circle cx="90" cy="92" r="14"/><circle cx="130" cy="92" r="14"/><path d="M104 92 h12"/></g>
       <path d="M84 84 l4 -6 M136 84 l-4 -6" stroke="${c}" stroke-width="3"/>`;
@@ -774,6 +911,10 @@ function renderScarf(key){
       `<text x="92" y="152" font-size="9" fill="#ffe066">✦</text>
        <text x="112" y="156" font-size="8" fill="#ffe066">✦</text>
        <text x="128" y="180" font-size="9" fill="#ffe066">⭐</text>`;
+    case 'bow': return base + `<g>
+      <path d="M110 156 q-20 -14 -22 0 q-2 12 22 0 Z" fill="#fff" opacity=".9"/>
+      <path d="M110 156 q20 -14 22 0 q2 12 -22 0 Z" fill="#fff" opacity=".9"/>
+      <circle cx="110" cy="156" r="5" fill="#ffe066"/></g>`;
     default: return base;
   }
 }
@@ -822,6 +963,23 @@ function renderOutfit(key){
       <rect x="76" y="164" width="16" height="10" rx="4" fill="#e74c3c" opacity=".8"/>
       <rect x="128" y="164" width="16" height="10" rx="4" fill="#e74c3c" opacity=".8"/>
       <path d="M96 214 l4 10 M124 214 l-4 10" stroke="#b2bec3" stroke-width="4"/>`;
+    case 'cloak': return `<path d="M62 158 q48 20 96 0 l10 56 q-58 24 -116 0 Z" fill="${c}"/>
+      <path d="M82 158 q28 -10 56 0 l-4 18 q-24 8 -48 0 Z" fill="#fff" opacity=".28"/>
+      <circle cx="110" cy="172" r="5" fill="#ffd700"/>
+      <text x="80" y="198" font-size="10" fill="#ffe066">✦</text>
+      <text x="136" y="204" font-size="9" fill="#ffe066">✦</text>`;
+    case 'bunny': return base +
+      `<ellipse cx="88" cy="158" rx="10" ry="20" fill="#fff" opacity=".95" transform="rotate(-12 88 158)"/>
+       <ellipse cx="132" cy="158" rx="10" ry="20" fill="#fff" opacity=".95" transform="rotate(12 132 158)"/>
+       <ellipse cx="88" cy="158" rx="4" ry="12" fill="#ffb3c1" transform="rotate(-12 88 158)"/>
+       <ellipse cx="132" cy="158" rx="4" ry="12" fill="#ffb3c1" transform="rotate(12 132 158)"/>
+       <circle cx="110" cy="194" r="6" fill="#fff"/>`;
+    case 'firefly': return `<path d="M66 162 q44 30 88 0 l8 50 q-52 20 -104 0 Z" fill="${c}"/>
+      <path d="M74 184 q36 16 72 0 l2 8 q-38 14 -76 0 Z" fill="#fff" opacity=".3"/>
+      <circle cx="84" cy="182" r="4" fill="#ffe066" opacity=".95"/>
+      <circle cx="140" cy="196" r="3" fill="#ffe066" opacity=".9"/>
+      <circle cx="106" cy="208" r="2.5" fill="#fff9c4"/>
+      <text x="146" y="172" font-size="9">✦</text>`;
     default: return base + `<circle cx="110" cy="180" r="4" fill="#fff"/>`;
   }
 }
@@ -976,7 +1134,7 @@ function createIndividualStudent(){
   if(!name){ toast('请输入学员姓名','warn'); return; }
   if(!state.personalStudents) state.personalStudents = [];
   if(state.personalStudents.find(s=>s.name===name)){ toast('该学员已存在','warn'); return; }
-  state.personalStudents.push({ name, points:0, pets:[], clothes:[] });
+  state.personalStudents.push({ name, points:0, pets:[], clothes:[], items:{} });
   state.currentClass = '__personal__';
   state.currentStudent = name;
   addLog(`新建个人学员 ${name}`);
@@ -1003,7 +1161,7 @@ function createClassStudents(){
   let added = 0, skipped = 0;
   names.forEach(n=>{
     if(cls.students.find(s=>s.name===n)){ skipped++; return; }
-    cls.students.push({ name:n, points:0, pets:[], clothes:[] });
+    cls.students.push({ name:n, points:0, pets:[], clothes:[], items:{} });
     added++;
   });
   state.currentClass = targetClsName;
@@ -1013,6 +1171,131 @@ function createClassStudents(){
   else addLog(`向 ${targetClsName} 批量添加了 ${added} 位学员${skipped?`（${skipped} 位已存在跳过）`:''}`);
   save(); closeCreateStudent(); render();
   toast(`成功添加 ${added} 位学员${skipped?`，${skipped} 位已存在`:''}到「${targetClsName}」`,'good');
+}
+
+/* ---------- Melody 特权：老师直接帮助任意学员的宠物升级 ---------- */
+function allStudentRefs(){
+  const refs = [];
+  (state.personalStudents||[]).forEach(s=>refs.push({ s, scope:'personal', cls:null }));
+  state.classes.forEach(c=>(c.students||[]).forEach(s=>refs.push({ s, scope:'class', cls:c.name })));
+  return refs;
+}
+function melodyRef(key){
+  const refs = allStudentRefs();
+  const i = parseInt(String(key||'').replace(/^i/,''), 10);
+  return (Number.isInteger(i) && i>=0 && i<refs.length) ? refs[i] : (refs[0]||null);
+}
+/* 把宠物成长值直接补到目标等级所需累计次数：不消耗积分、不计入每日照料上限 */
+function applyLevelBoost(pet, levels){
+  const before = levelOf(pet);
+  const target = careThreshold(before + levels);
+  const need = Math.max(0, target - totalCare(pet));
+  if(need > 0) pet.bonus = (pet.bonus||0) + need;
+  return { before, after: levelOf(pet) };
+}
+function melodyCurrentPet(ref){
+  if(!ref) return null;
+  const pets = ref.s.pets || [];
+  return pets.find(p=>p.id===melodyPick.pet) || pets[0] || null;
+}
+function melodyPreviewHTML(pet){
+  if(!pet) return `<div class="melody-preview-empty">🐾<br><small>还没有宠物</small></div>`;
+  return `<div class="detail-stage" id="detailStage">${petSVG(pet)}</div>
+    <div class="melody-preview-name">${pet.name} · Lv.${levelOf(pet)}</div>`;
+}
+function melodyInfoHTML(pet){
+  if(!pet) return '这位学员还没有宠物，请先到领养中心领养一只 🐾';
+  const lv = levelOf(pet), t = totalCare(pet), nt = nextThreshold(lv);
+  return `当前 <b>Lv.${lv}</b> · 累计成长 ${t} 次 · 再获得 ${Math.max(0,nt-t)} 次成长即可升级`;
+}
+function melodyPanel(){
+  const refs = allStudentRefs();
+  if(!refs.length){
+    return `<div class="panel melody-panel">
+      <div class="melody-head"><div><h2>👑 Melody 特权</h2><p class="sub">老师专属通道 · 免费直接帮助学员的宠物升级</p></div><span class="melody-tag">✨ 老师专属</span></div>
+      <p class="empty-tip">还没有学员，先创建学员并领养宠物吧～</p></div>`;
+  }
+  const refKey = refs.some((r,i)=>'i'+i===melodyPick.student) ? melodyPick.student : 'i0';
+  melodyPick.student = refKey;
+  const ref = melodyRef(refKey);
+  const pets = ref.s.pets || [];
+  if(!pets.some(p=>p.id===melodyPick.pet)) melodyPick.pet = pets[0] ? pets[0].id : '';
+  const pet = melodyCurrentPet(ref);
+  const studentOpts = refs.map((r,i)=>{
+    const label = `${avatar(r.s.name)} ${r.s.name}（${r.scope==='personal'?'个人学员':r.cls}）· ${(r.s.pets||[]).length} 只宠物`;
+    return `<option value="i${i}" ${'i'+i===refKey?'selected':''}>${label}</option>`;
+  }).join('');
+  const petOpts = pets.length
+    ? pets.map(p=>`<option value="${p.id}" ${p.id===melodyPick.pet?'selected':''}>${p.name} · Lv.${levelOf(p)}</option>`).join('')
+    : `<option value="">（暂无宠物）</option>`;
+  return `
+  <div class="panel melody-panel">
+    <div class="melody-head">
+      <div><h2>👑 Melody 特权</h2><p class="sub">老师专属通道 · 不花学员积分，也不受每日照料次数限制</p></div>
+      <span class="melody-tag">✨ 免费加速</span>
+    </div>
+    <div class="melody-grid">
+      <div class="melody-form">
+        <label>选择学员
+          <select id="melodyStudent" onchange="melodyOnStudentChange()">${studentOpts}</select>
+        </label>
+        <label>选择宠物
+          <select id="melodyPet" onchange="melodyOnPetChange()">${petOpts}</select>
+        </label>
+        <div class="melody-row">
+          <label>提升级数
+            <input id="melodyLevels" type="number" min="1" max="20" value="1" />
+          </label>
+          <button class="primary-btn melody-up" onclick="melodyLevelUp()" ${pet?'':'disabled'}>⚡ 立即升级</button>
+        </div>
+        <p class="melody-note" id="melodyInfo">${melodyInfoHTML(pet)}</p>
+      </div>
+      <div class="melody-preview" id="melodyPreview">${melodyPreviewHTML(pet)}</div>
+    </div>
+  </div>`;
+}
+function melodyOnStudentChange(){
+  melodyPick.student = document.getElementById('melodyStudent').value;
+  melodyPick.pet = '';
+  melodyRefreshPetPart();
+}
+function melodyOnPetChange(){
+  melodyPick.pet = document.getElementById('melodyPet').value;
+  melodyRefreshPetPart();
+}
+function melodyRefreshPetPart(){
+  const ref = melodyRef(melodyPick.student);
+  const pets = (ref && ref.s.pets) || [];
+  if(!pets.some(p=>p.id===melodyPick.pet)) melodyPick.pet = pets[0] ? pets[0].id : '';
+  const petSel = document.getElementById('melodyPet');
+  if(petSel){
+    petSel.innerHTML = pets.length
+      ? pets.map(p=>`<option value="${p.id}" ${p.id===melodyPick.pet?'selected':''}>${p.name} · Lv.${levelOf(p)}</option>`).join('')
+      : `<option value="">（暂无宠物）</option>`;
+  }
+  const pet = melodyCurrentPet(ref);
+  const preview = document.getElementById('melodyPreview');
+  if(preview) preview.innerHTML = melodyPreviewHTML(pet);
+  const info = document.getElementById('melodyInfo');
+  if(info) info.innerHTML = melodyInfoHTML(pet);
+  const btn = document.querySelector('.melody-up');
+  if(btn) btn.disabled = !pet;
+}
+function melodyLevelUp(){
+  const ref = melodyRef(melodyPick.student);
+  if(!ref){ toast('请先选择学员','warn'); return; }
+  const pet = (ref.s.pets||[]).find(p=>p.id===melodyPick.pet);
+  if(!pet){ toast('请选择一只宠物','warn'); return; }
+  const levels = parseInt(document.getElementById('melodyLevels')?.value, 10);
+  if(!Number.isInteger(levels) || levels<1 || levels>20){ toast('请输入 1 ~ 20 之间的级数','warn'); return; }
+  const { before, after } = applyLevelBoost(pet, levels);
+  if(after<=before){ toast('已经不能再升啦','warn'); return; }
+  addLog(`👑 Melody 特权：${ref.s.name} 的 ${pet.name} Lv.${before} → Lv.${after}（老师赠送，免费）`);
+  save(); render();
+  playLevelUpEffect();
+  const stage = document.getElementById('detailStage');
+  if(stage){ stage.classList.remove('bounce'); void stage.offsetWidth; stage.classList.add('bounce'); }
+  toast(`👑 ${pet.name} 升到 Lv.${after}！老师特权免费生效～`, 'good');
 }
 
 /* ---------- 工作台首页 ---------- */
@@ -1043,6 +1326,8 @@ function viewHome(){
     </div>
     <div class="hero-scene">${heroScene()}</div>
   </section>
+
+  ${melodyPanel()}
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
     <div class="panel">
@@ -1199,7 +1484,7 @@ function addStudent(){
   if(findStudent(v)){ toast('这位学员已存在','warn'); return; }
   if(isPersonalMode()){
     if(!state.personalStudents) state.personalStudents = [];
-    state.personalStudents.push({ name:v, points:0, pets:[], clothes:[] });
+    state.personalStudents.push({ name:v, points:0, pets:[], clothes:[], items:{} });
     state.currentStudent = v;
     addLog(`新个人学员 ${v}`);
     save(); render(); toast('已添加 '+v,'good');
@@ -1207,7 +1492,7 @@ function addStudent(){
   }
   const cls = curClass();
   if(!cls){ toast('请先选择或创建班级','warn'); return; }
-  cls.students.push({ name:v, points:0, pets:[], clothes:[] });
+  cls.students.push({ name:v, points:0, pets:[], clothes:[], items:{} });
   state.currentStudent = v;
   addLog(`新学员 ${v} 加入了${cls.name}`);
   save(); render(); toast('已添加 '+v,'good');
@@ -1555,6 +1840,8 @@ function viewShop(){
       <p class="empty-tip">请先在「班级学员」中选择一位同学</p>
       <div style="text-align:center;margin-top:12px"><button class="soft-btn" onclick="navigate('students')">前往班级学员</button></div></div>`;
   }
+  if(!c.clothes) c.clothes = [];
+  if(!c.items) c.items = {};
   const ownedSet = new Set(c.clothes);
   const catOrder = ['bg','hair','hat','glasses','scarf','outfit','wings'];
   const catEmoji = {bg:'🖼️',hair:'💇',hat:'🎩',glasses:'👓',scarf:'🧣',outfit:'👗',wings:'🪽'};
@@ -1574,25 +1861,146 @@ function viewShop(){
         </div>
       </div>`;
     }).join('');
-    return `<h3 style="margin:18px 0 10px;color:var(--ink)">${catEmoji[type]} ${slotCN(type)}</h3>
+    return `<h3 style="margin:18px 0 10px;color:var(--ink)">${catEmoji[type]} ${slotCN(type)} · ${entries.length} 件</h3>
       <div class="card-grid">${items}</div>`;
   }).join('');
+
+  /* 功能道具货架 */
+  const itemCards = Object.entries(ITEMS).map(([key,it])=>{
+    const can = c.points>=it.price;
+    return `<div class="shop-item item-card">
+      <div class="ico">${it.emoji}</div>
+      <div class="cn">${it.name}</div>
+      <div class="item-desc">${it.desc}</div>
+      <div class="price-tag">💎 ${it.price} 分</div>
+      <div style="margin-top:8px">
+        <button class="${can?'soft-btn':'ghost-btn'}" ${can?'':'disabled style="opacity:.5;cursor:not-allowed"'} onclick="buyItem('${key}')">兑换</button>
+      </div>
+    </div>`;
+  }).join('');
+  const bagEntries = Object.entries(c.items).filter(([k,n])=>ITEMS[k] && n>0);
+  const bag = bagEntries.length
+    ? `<div class="item-bag">${bagEntries.map(([key,n])=>{
+        const it = ITEMS[key];
+        return `<div class="item-bag-row">
+          <span class="ib-ico">${it.emoji}</span>
+          <span class="ib-name">${it.name} <small>×${n}</small></span>
+          <span class="ib-desc">${it.desc}</span>
+          <button class="soft-btn" onclick="openItemModal('${key}')">使用</button>
+        </div>`;
+      }).join('')}</div>`
+    : `<p class="empty-tip" style="padding:14px">背包空空的，兑换道具后就能在这里使用啦～</p>`;
+
   return `
   <div class="panel">
-    <h2>🛍️ 宠物商店</h2>
+    <h2>🛍️ 宠物商店 · 装扮</h2>
     <p class="sub">用「${c.name}」的积分购买装扮，买后可在「我的宠物 → 换装间」自由换装（当前 ${c.points} 分）</p>
     ${sections}
+  </div>
+
+  <div class="panel">
+    <h2>🎁 功能道具</h2>
+    <p class="sub">兑换后到下方背包使用，可以直接帮助宠物成长（当前 ${c.points} 分）</p>
+    <div class="card-grid">${itemCards}</div>
+  </div>
+
+  <div class="panel">
+    <h2>🎒 ${c.name} 的道具背包</h2>
+    <p class="sub">选择道具后，再指定要使用的宠物</p>
+    ${bag}
   </div>`;
 }
 function slotCN(t){ return {bg:'背景',hair:'发型',hat:'帽子',glasses:'眼镜',scarf:'围巾',outfit:'衣服',wings:'翅膀'}[t]||t; }
 function buyCloth(key){
   const c = cur(); const cl = CLOTHES[key];
   if(c.points < cl.price){ toast('积分不足','warn'); return; }
+  if(!c.clothes) c.clothes = [];
   if(c.clothes.includes(key)){ toast('已拥有','warn'); return; }
   c.points -= cl.price;
   c.clothes.push(key);
   addLog(`${c.name} 购买了 ${cl.name}`);
   save(); render(); toast('购买成功：'+cl.name,'good');
+}
+
+/* ---------- 功能道具：兑换与使用 ---------- */
+function buyItem(key){
+  const c = cur(); const it = ITEMS[key];
+  if(!c || !it){ toast('道具不存在','warn'); return; }
+  if(c.points < it.price){ toast('积分不足','warn'); return; }
+  c.points -= it.price;
+  if(!c.items) c.items = {};
+  c.items[key] = (c.items[key]||0) + 1;
+  addLog(`${c.name} 兑换了 ${it.name}（-${it.price} 分）`);
+  save(); render(); toast(`兑换成功：${it.name}，已放入背包`,'good');
+}
+function openItemModal(key){
+  const c = cur(); const it = ITEMS[key];
+  if(!c || !it) return;
+  if(!(c.items && c.items[key]>0)){ toast('背包里没有这个道具','warn'); return; }
+  if(!(c.pets||[]).length){ toast('这位学员还没有宠物','warn'); return; }
+  if(key==='mystery_box'){
+    const rest = Object.keys(CLOTHES).filter(k=>!(c.clothes||[]).includes(k));
+    if(!rest.length){ toast('所有装扮都已拥有啦，礼盒先留着吧～','warn'); return; }
+  }
+  currentItemKey = key;
+  document.getElementById('itemModalTitle').textContent = `${it.emoji} 使用${it.name}`;
+  document.getElementById('itemModalTip').textContent = it.desc;
+  document.getElementById('itemPetSel').innerHTML = c.pets.map(p=>
+    `<option value="${p.id}">${p.name} · Lv.${levelOf(p)}</option>`).join('');
+  document.getElementById('itemNameRow').style.display = it.kind==='rename' ? 'block' : 'none';
+  document.getElementById('itemNewName').value = '';
+  document.getElementById('itemModal').style.display = 'flex';
+  setTimeout(()=>{
+    const target = it.kind==='rename' ? document.getElementById('itemNewName') : document.getElementById('itemPetSel');
+    if(target) target.focus();
+  }, 60);
+}
+function closeItemModal(){
+  const m = document.getElementById('itemModal');
+  if(m) m.style.display = 'none';
+  currentItemKey = null;
+}
+function confirmUseItem(){
+  const c = cur(); const key = currentItemKey; const it = ITEMS[key];
+  if(!c || !it){ closeItemModal(); return; }
+  const petId = document.getElementById('itemPetSel').value;
+  const pet = (c.pets||[]).find(p=>p.id===petId);
+  if(!pet){ toast('请选择一只宠物','warn'); return; }
+  let extraMsg = '', leveled = false;
+
+  if(it.kind==='care'){
+    const before = levelOf(pet);
+    pet.bonus = (pet.bonus||0) + it.amount;
+    leveled = levelOf(pet) > before;
+    extraMsg = `获得 ${it.amount} 点成长值`;
+  } else if(it.kind==='level'){
+    const { before, after } = applyLevelBoost(pet, it.amount);
+    leveled = after > before;
+    extraMsg = `直接升 ${it.amount} 级`;
+  } else if(it.kind==='reset'){
+    const log = pet.careLog || (pet.careLog={});
+    log.date = todayStr(); log.feed = 0; log.bath = 0; log.play = 0;
+    extraMsg = '今日照料次数已重置';
+  } else if(it.kind==='rename'){
+    const newName = document.getElementById('itemNewName').value.trim();
+    if(!newName){ toast('请输入新名字','warn'); return; }
+    extraMsg = `${pet.name} 改名为 ${newName}`;
+    pet.name = newName;
+  } else if(it.kind==='box'){
+    const rest = Object.keys(CLOTHES).filter(k=>!(c.clothes||[]).includes(k));
+    if(!rest.length){ toast('所有装扮都已拥有','warn'); closeItemModal(); return; }
+    const prize = rest[Math.floor(Math.random()*rest.length)];
+    if(!c.clothes) c.clothes = [];
+    c.clothes.push(prize);
+    extraMsg = `抽中了「${CLOTHES[prize].name}」`;
+  }
+
+  c.items[key] -= 1;
+  if(c.items[key] <= 0) delete c.items[key];
+  addLog(`${c.name} 对 ${pet.name} 使用${it.name}：${extraMsg}`);
+  if(leveled) addLog(`🎉 ${pet.name} 升到 Lv.${levelOf(pet)}！（来自${it.name}）`);
+  save(); closeItemModal(); render();
+  toast(`${it.emoji} ${extraMsg}${leveled?' · 升级啦！':''}`, 'good');
 }
 
 /* ---------- 自创宠物弹窗 ---------- */
@@ -1681,6 +2089,11 @@ async function importData(){
   if(!ok) return;
   if(!d.personalStudents) d.personalStudents = [];
   if(!d.log) d.log = [];
+  /* 兼容旧备份：补齐道具背包字段 */
+  [...d.personalStudents, ...d.classes.flatMap(c=>c.students||[])].forEach(s=>{
+    if(!s.items) s.items = {};
+    if(!s.clothes) s.clothes = [];
+  });
   /* 修正当前选择指针 */
   const inClass = d.classes.find(c=>c.name===d.currentClass);
   if(d.currentClass !== '__personal__' && !inClass){

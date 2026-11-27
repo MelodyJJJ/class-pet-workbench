@@ -95,6 +95,25 @@
     </div>
   </div>
 
+  <!-- 道具使用弹窗 -->
+  <div class="modal-mask" id="itemModal" style="display:none;z-index:60">
+    <div class="modal-card" style="max-width:420px;text-align:left">
+      <button class="modal-close" onclick="closeItemModal()">×</button>
+      <h2 id="itemModalTitle">使用道具</h2>
+      <p id="itemModalTip" class="modal-tip"></p>
+      <label class="cs-field">选择宠物
+        <select id="itemPetSel"></select>
+      </label>
+      <label class="cs-field" id="itemNameRow" style="display:none">新名字
+        <input id="itemNewName" type="text" maxlength="8" placeholder="给宠物起个新名字" onkeydown="if(event.key==='Enter')confirmUseItem()" />
+      </label>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+        <button class="ghost-btn" style="display:inline-block;width:auto;padding:8px 20px" onclick="closeItemModal()">取消</button>
+        <button class="primary-btn" style="display:inline-block;width:auto;padding:8px 20px" onclick="confirmUseItem()">✅ 使用</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 通用输入弹窗（替代浏览器 prompt） -->
   <div class="modal-mask" id="promptModal" style="display:none;z-index:70">
     <div class="modal-card" style="max-width:380px;text-align:left">
