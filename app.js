@@ -988,7 +988,7 @@ function renderOutfit(key){
 }
 
 /* ===================== 视图路由 ===================== */
-const VIEWS = { home:viewHome, points:viewPoints, students:viewClassStudents, adopt:viewAdopt, pets:viewPets, shop:viewShop };
+const VIEWS = { home:viewHome, melody:viewMelody, points:viewPoints, students:viewClassStudents, adopt:viewAdopt, pets:viewPets, shop:viewShop };
 
 function navigate(v){
   currentView = v;
@@ -1217,40 +1217,40 @@ function melodyInfoHTML(pet){
   const lv = levelOf(pet), t = totalCare(pet), nt = nextThreshold(lv);
   return `当前 <b>Lv.${lv}</b> · 累计成长 ${t} 次 · 再获得 ${Math.max(0,nt-t)} 次成长即可升级`;
 }
-function melodyPanel(){
+function melodyPickerPanel(ref, refKey){
   const refs = allStudentRefs();
-  if(!refs.length){
-    return `<div class="panel melody-panel">
-      <div class="melody-head"><div><h2>👑 Melody 特权</h2><p class="sub">老师专属通道 · 免费帮助学员的宠物升级或降级</p></div><span class="melody-tag">✨ 老师专属</span></div>
-      <p class="empty-tip">还没有学员，先创建学员并领养宠物吧～</p></div>`;
-  }
-  const refKey = refs.some((r,i)=>'i'+i===melodyPick.student) ? melodyPick.student : 'i0';
-  melodyPick.student = refKey;
-  const ref = melodyRef(refKey);
-  const pets = ref.s.pets || [];
-  if(!pets.some(p=>p.id===melodyPick.pet)) melodyPick.pet = pets[0] ? pets[0].id : '';
-  const pet = melodyCurrentPet(ref);
   const studentOpts = refs.map((r,i)=>{
     const label = `${avatar(r.s.name)} ${r.s.name}（${r.scope==='personal'?'个人学员':r.cls}）· ${(r.s.pets||[]).length} 只宠物`;
     return `<option value="i${i}" ${'i'+i===refKey?'selected':''}>${label}</option>`;
   }).join('');
+  const pets = (ref && ref.s.pets) || [];
   const petOpts = pets.length
     ? pets.map(p=>`<option value="${p.id}" ${p.id===melodyPick.pet?'selected':''}>${p.name} · Lv.${levelOf(p)}</option>`).join('')
     : `<option value="">（暂无宠物）</option>`;
   return `
+  <div class="panel melody-picker">
+    <h2>🎯 管理对象</h2>
+    <p class="sub">可以选择任意班级或个人的学员，操作不消耗学员积分</p>
+    <div class="melody-picker-grid">
+      <label>学员
+        <select id="melodyStudent" onchange="melodyOnStudentChange()">${studentOpts}</select>
+      </label>
+      <label>宠物
+        <select id="melodyPet" onchange="melodyOnPetChange()">${petOpts}</select>
+      </label>
+      <button class="primary-btn" onclick="openMelodyPetModal('add')">＋ 添加宠物</button>
+    </div>
+  </div>`;
+}
+function melodyLevelPanel(pet){
+  return `
   <div class="panel melody-panel">
     <div class="melody-head">
-      <div><h2>👑 Melody 特权</h2><p class="sub">老师专属通道 · 不花学员积分，可免费升级或降级</p></div>
+      <div><h2>👑 Melody 特权</h2><p class="sub">免费调整选中宠物的等级，升级或降级都可以</p></div>
       <span class="melody-tag">✨ 免费调整</span>
     </div>
     <div class="melody-grid">
       <div class="melody-form">
-        <label>选择学员
-          <select id="melodyStudent" onchange="melodyOnStudentChange()">${studentOpts}</select>
-        </label>
-        <label>选择宠物
-          <select id="melodyPet" onchange="melodyOnPetChange()">${petOpts}</select>
-        </label>
         <div class="melody-row">
           <label style="flex:0 0 104px">调整方向
             <select id="melodyAction">
@@ -1270,32 +1270,57 @@ function melodyPanel(){
     </div>
   </div>`;
 }
+function melodyManagePanel(ref, pet){
+  const pets = (ref && ref.s.pets) || [];
+  const cards = pets.map(p=>`
+    <div class="melody-pet-card ${p.id===melodyPick.pet?'selected':''}" onclick="melodySelectPet('${p.id}')">
+      <div class="pet-stage">${petSVG(p)}</div>
+      <div class="pn">${p.name}</div>
+      <div class="ps">${(SPECIES[p.species]||{}).name||'未知物种'}${p.custom?' · 专属':''}</div>
+      <span class="lv-badge">Lv.${levelOf(p)}</span>
+      <div class="melody-pet-actions" onclick="event.stopPropagation()">
+        <button class="soft-btn" onclick="openMelodyPetModal('edit','${p.id}')">✏️ 编辑</button>
+        <button class="ghost-btn" onclick="melodyDeletePet('${p.id}')">🗑 删除</button>
+      </div>
+    </div>`).join('');
+  return `
+  <div class="panel melody-manage">
+    <h2>🐾 宠物管理</h2>
+    <p class="sub">${ref?`${ref.s.name}（${ref.scope==='personal'?'个人学员':ref.cls}）`:''} 的宠物 · 编辑可改名字、种类与颜色，删除不可恢复</p>
+    <div class="melody-manage-grid">${cards || '<p class="empty-tip">这位学员还没有宠物，点上方「添加宠物」创建一只吧～</p>'}</div>
+  </div>`;
+}
+function viewMelody(){
+  const refs = allStudentRefs();
+  const head = `<div class="melody-page-head">
+    <h1>👑 Melody 专属管理台</h1>
+    <p>老师专用空间：跨班级管理学员宠物、调整等级，所有操作都不消耗学员积分。</p>
+  </div>`;
+  if(!refs.length){
+    return head + `<div class="panel"><p class="empty-tip">还没有学员，请先到「班级学员」创建学员。</p>
+      <div style="text-align:center"><button class="soft-btn" onclick="navigate('students')">前往班级学员</button></div></div>`;
+  }
+  const refKey = refs.some((r,i)=>'i'+i===melodyPick.student) ? melodyPick.student : 'i0';
+  melodyPick.student = refKey;
+  const ref = melodyRef(refKey);
+  const pets = (ref && ref.s.pets) || [];
+  if(!pets.some(p=>p.id===melodyPick.pet)) melodyPick.pet = pets[0] ? pets[0].id : '';
+  const pet = melodyCurrentPet(ref);
+  return head + melodyPickerPanel(ref, refKey) + melodyLevelPanel(pet) + melodyManagePanel(ref, pet);
+}
 function melodyOnStudentChange(){
   melodyPick.student = document.getElementById('melodyStudent').value;
   melodyPick.pet = '';
-  melodyRefreshPetPart();
+  render();
 }
 function melodyOnPetChange(){
   melodyPick.pet = document.getElementById('melodyPet').value;
-  melodyRefreshPetPart();
+  render();
 }
-function melodyRefreshPetPart(){
-  const ref = melodyRef(melodyPick.student);
-  const pets = (ref && ref.s.pets) || [];
-  if(!pets.some(p=>p.id===melodyPick.pet)) melodyPick.pet = pets[0] ? pets[0].id : '';
-  const petSel = document.getElementById('melodyPet');
-  if(petSel){
-    petSel.innerHTML = pets.length
-      ? pets.map(p=>`<option value="${p.id}" ${p.id===melodyPick.pet?'selected':''}>${p.name} · Lv.${levelOf(p)}</option>`).join('')
-      : `<option value="">（暂无宠物）</option>`;
-  }
-  const pet = melodyCurrentPet(ref);
-  const preview = document.getElementById('melodyPreview');
-  if(preview) preview.innerHTML = melodyPreviewHTML(pet);
-  const info = document.getElementById('melodyInfo');
-  if(info) info.innerHTML = melodyInfoHTML(pet);
-  const btn = document.querySelector('.melody-up');
-  if(btn) btn.disabled = !pet;
+function melodyRefreshPetPart(){ render(); }
+function melodySelectPet(id){
+  melodyPick.pet = id;
+  render();
 }
 function melodyApplyChange(){
   const ref = melodyRef(melodyPick.student);
@@ -1317,6 +1342,94 @@ function melodyApplyChange(){
   if(stage){ stage.classList.remove('bounce'); void stage.offsetWidth; stage.classList.add('bounce'); }
   if(direction>0) playLevelUpEffect();
   toast(`👑 ${pet.name} ${verb}到 Lv.${after}！老师特权免费生效～`, 'good');
+}
+
+/* ---------- Melody 宠物管理 ---------- */
+let melodyPetMode = 'add';
+let melodyPetTargetId = null;
+function openMelodyPetModal(mode, petId){
+  const ref = melodyRef(melodyPick.student);
+  if(!ref){ toast('请先选择学员','warn'); return; }
+  melodyPetMode = mode==='edit' ? 'edit' : 'add';
+  melodyPetTargetId = melodyPetMode==='edit' ? petId : null;
+  const pet = melodyPetMode==='edit' ? (ref.s.pets||[]).find(p=>p.id===petId) : null;
+  if(melodyPetMode==='edit' && !pet){ toast('宠物不存在','warn'); return; }
+  const sel = document.getElementById('mpSpecies');
+  sel.innerHTML = Object.entries(SPECIES).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
+  const rawKey = pet ? pet.species : 'dango';
+  const spKey = SPECIES[rawKey] ? rawKey : 'dango';
+  sel.value = spKey;
+  const sp = SPECIES[spKey] || SPECIES.dango;
+  document.getElementById('mpName').value = pet ? pet.name : sp.name;
+  document.getElementById('mpBody').value = pet && pet.color ? pet.color : sp.body;
+  document.getElementById('mpAccent').value = pet && pet.accent ? pet.accent : sp.accent;
+  document.getElementById('mpTitle').textContent = pet ? '✏️ 编辑宠物' : '🐾 添加宠物';
+  document.getElementById('mpTip').textContent = `学员：${ref.s.name}（${ref.scope==='personal'?'个人学员':ref.cls}）· Melody 专属，不消耗积分`;
+  updateMelodyPetPreview();
+  document.getElementById('melodyPetModal').style.display = 'flex';
+  setTimeout(()=>document.getElementById('mpName').focus(), 60);
+}
+function closeMelodyPetModal(){
+  const m = document.getElementById('melodyPetModal');
+  if(m) m.style.display = 'none';
+  melodyPetTargetId = null;
+}
+function updateMelodyPetPreview(){
+  const sp = document.getElementById('mpSpecies').value;
+  const body = document.getElementById('mpBody').value;
+  const accent = document.getElementById('mpAccent').value;
+  const box = document.getElementById('mpPreview');
+  if(box) box.innerHTML = petSVG({ species:sp, color:body, accent, equipped:{} });
+}
+function saveMelodyPet(){
+  const ref = melodyRef(melodyPick.student);
+  if(!ref){ toast('请先选择学员','warn'); return; }
+  const name = document.getElementById('mpName').value.trim();
+  const species = document.getElementById('mpSpecies').value;
+  if(!name){ toast('请输入宠物名字','warn'); return; }
+  if(!SPECIES[species]){ toast('请选择宠物种类','warn'); return; }
+  const body = document.getElementById('mpBody').value;
+  const accent = document.getElementById('mpAccent').value;
+  if(!ref.s.pets) ref.s.pets = [];
+
+  if(melodyPetMode==='edit'){
+    const pet = ref.s.pets.find(p=>p.id===melodyPetTargetId);
+    if(!pet){ toast('宠物不存在','warn'); closeMelodyPetModal(); return; }
+    const oldName = pet.name;
+    pet.name = name;
+    pet.species = species;
+    pet.color = body;
+    pet.accent = accent;
+    pet.custom = true;
+    melodyPick.pet = pet.id;
+    addLog(`👑 Melody 将 ${ref.s.name} 的 ${oldName} 修改为 ${name}（${SPECIES[species].name}）`);
+    toast('已保存修改：'+name, 'good');
+  } else {
+    const pet = {
+      id:'p'+Date.now()+Math.floor(Math.random()*999),
+      name, species, custom:true,
+      feed:0, bath:0, play:0,
+      color:body, accent:accent, equipped:{}
+    };
+    ref.s.pets.push(pet);
+    melodyPick.pet = pet.id;
+    addLog(`👑 Melody 为 ${ref.s.name} 添加了宠物 ${name}（${SPECIES[species].name}）`);
+    toast('添加成功：'+name, 'good');
+  }
+  save(); closeMelodyPetModal(); render();
+}
+async function melodyDeletePet(id){
+  const ref = melodyRef(melodyPick.student);
+  if(!ref) return;
+  const pet = (ref.s.pets||[]).find(p=>p.id===id);
+  if(!pet) return;
+  const ok = await customConfirm(`确定删除「${ref.s.name}」的宠物「${pet.name}」吗？等级、成长记录与装扮都会一起删除，且不可恢复。`);
+  if(!ok) return;
+  ref.s.pets = (ref.s.pets||[]).filter(p=>p.id!==id);
+  if(melodyPick.pet===id) melodyPick.pet = ref.s.pets[0] ? ref.s.pets[0].id : '';
+  if(selectedPetId===id) selectedPetId = null;
+  addLog(`👑 Melody 删除了 ${ref.s.name} 的宠物 ${pet.name}`);
+  save(); render(); toast('已删除 '+pet.name, 'warn');
 }
 
 /* ---------- 工作台首页 ---------- */
@@ -1343,12 +1456,11 @@ function viewHome(){
       <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
         <button class="primary-btn" onclick="navigate('adopt')">🥚 去领养</button>
         <button class="soft-btn" onclick="navigate('points')">⭐ 管理积分</button>
+        <button class="soft-btn" onclick="navigate('melody')">👑 Melody 专属</button>
       </div>
     </div>
     <div class="hero-scene">${heroScene()}</div>
   </section>
-
-  ${melodyPanel()}
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
     <div class="panel">
@@ -2139,6 +2251,9 @@ async function importData(){
 document.addEventListener('input', e=>{
   if(e.target && (e.target.id==='cBody'||e.target.id==='cAccent'||e.target.id==='cSpecies')){
     if(document.getElementById('customModal').style.display==='flex') updateCustomPreview();
+  }
+  if(e.target && (e.target.id==='mpBody'||e.target.id==='mpAccent'||e.target.id==='mpSpecies')){
+    if(document.getElementById('melodyPetModal').style.display==='flex') updateMelodyPetPreview();
   }
 });
 

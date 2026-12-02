@@ -46,6 +46,9 @@
       <button class="nav-btn active" data-view="home" onclick="navigate('home')">
         <span class="nav-ico">🏡</span><span>工作台</span>
       </button>
+      <button class="nav-btn" data-view="melody" onclick="navigate('melody')">
+        <span class="nav-ico">👑</span><span>Melody 专属</span>
+      </button>
       <button class="nav-btn" data-view="points" onclick="navigate('points')">
         <span class="nav-ico">⭐</span><span>积分管理</span>
       </button>
@@ -91,6 +94,29 @@
           <div class="preview-box" id="cPreview"></div>
           <button class="primary-btn" onclick="createCustomPet()">🎨 创作并领养</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Melody 宠物新增 / 编辑弹窗 -->
+  <div class="modal-mask" id="melodyPetModal" style="display:none;z-index:65">
+    <div class="modal-card" style="max-width:460px;text-align:left">
+      <button class="modal-close" onclick="closeMelodyPetModal()">×</button>
+      <h2 id="mpTitle">🐾 添加宠物</h2>
+      <p class="modal-tip" id="mpTip">Melody 专属通道 · 不消耗学员积分</p>
+      <div class="modal-form">
+        <label>宠物名字
+          <input id="mpName" type="text" maxlength="8" placeholder="例如：棉花糖" />
+        </label>
+        <label>物种 / 种类
+          <select id="mpSpecies"></select>
+        </label>
+        <div class="color-row">
+          <label>身体颜色<br><input id="mpBody" type="color" value="#ffd6e0" /></label>
+          <label>点缀颜色<br><input id="mpAccent" type="color" value="#fff3b0" /></label>
+        </div>
+        <div class="preview-box" id="mpPreview"></div>
+        <button class="primary-btn" onclick="saveMelodyPet()">✅ 保存宠物</button>
       </div>
     </div>
   </div>

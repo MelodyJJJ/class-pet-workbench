@@ -268,7 +268,35 @@ body{
 .melody-preview-empty{height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;
   border-radius:20px;background:rgba(255,255,255,.7);color:var(--ink-soft);font-size:34px}
 .melody-preview-empty small{font-size:13px}
-@media(max-width:760px){.melody-grid{grid-template-columns:1fr}.melody-preview .detail-stage{height:220px}}
+
+/* ===== Melody 专属页面 ===== */
+.melody-page-head{background:linear-gradient(135deg,#fff2d5,#ffe1e8);border-radius:var(--radius);
+  padding:20px 24px;margin-bottom:20px;box-shadow:var(--shadow-sm);border:2px solid #fff}
+.melody-page-head h1{margin:0 0 6px;color:#8a5a00;font-size:26px}
+.melody-page-head p{margin:0;color:var(--ink-soft);font-size:14px}
+.melody-picker{border:2px solid #ffd86b;background:linear-gradient(135deg,#fffdf5,#fff7e6)}
+.melody-picker-grid{display:grid;grid-template-columns:1.2fr 1fr auto;gap:14px;align-items:end}
+.melody-picker label{font-size:13px;color:var(--ink-soft);font-weight:600}
+.melody-picker select{font-family:inherit;font-size:14px;width:100%;margin-top:5px;padding:9px 12px;
+  border-radius:12px;border:2px solid var(--brown);background:#fff;color:var(--ink)}
+.melody-picker select:focus{outline:none;border-color:var(--pink-deep);background:#fff0f3}
+.melody-picker .primary-btn{white-space:nowrap}
+.melody-manage-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
+.melody-pet-card{background:var(--cream2);border-radius:20px;padding:14px;text-align:center;
+  box-shadow:var(--shadow-sm);border:2px solid rgba(255,255,255,.7);cursor:pointer;transition:.18s}
+.melody-pet-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.melody-pet-card.selected{border-color:var(--pink-deep);background:#fff0f3}
+.melody-pet-card .pet-stage{height:120px}
+.melody-pet-card .pn{font-size:17px;margin-top:8px}
+.melody-pet-card .ps{font-size:12px;color:var(--ink-soft)}
+.melody-pet-actions{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.melody-pet-actions .soft-btn,.melody-pet-actions .ghost-btn{width:auto;padding:7px 12px;font-size:13px}
+@media(max-width:760px){
+  .melody-grid{grid-template-columns:1fr}
+  .melody-preview .detail-stage{height:220px}
+  .melody-picker-grid{grid-template-columns:1fr}
+  .melody-picker .primary-btn{width:100%}
+}
 
 /* ===== 商店道具与背包 ===== */
 .item-card .item-desc{font-size:12px;color:var(--ink-soft);line-height:1.5;min-height:36px;margin-top:6px}
